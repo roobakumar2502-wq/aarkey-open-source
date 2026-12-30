@@ -1,0 +1,11 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {parseCSV,stringifyCSV,removeEmptyRows,findDuplicateRows,normalizePhone,normalizePhoneColumn} from "../src/csv.js";
+test("parses quoted commas and escaped quotes",()=>assert.deepEqual(parseCSV('name,note\nA,"hello, world"\nB,"say ""hi"""'),[["name","note"],["A","hello, world"],["B",'say "hi"']]));
+test("parses multiline fields and CRLF",()=>assert.deepEqual(parseCSV('a,b\r\n1,"two\nlines"\r\n'),[["a","b"],["1","two\nlines"]]));
+test("strips UTF-8 BOM",()=>assert.deepEqual(parseCSV("\uFEFFa,b\n1,2"),[["a","b"],["1","2"]]));
+test("rejects unclosed quotes",()=>assert.throws(()=>parseCSV('a,"broken'),/unclosed/));
+test("CSV round trip",()=>{const data=[["a","b"],["x,y",'a"b']];assert.deepEqual(parseCSV(stringifyCSV(data)),data);});
+test("removes fully empty rows",()=>assert.deepEqual(removeEmptyRows([["h"],[""],["  "],["x"]]),[["h"],["x"]]));
+test("detects duplicates and skips blanks",()=>assert.deepEqual(findDuplicateRows([["id"],["a"],[""],["a"],["b"],["b"]],0),[4,6]));
+test("normalizes phone values and preserves plus",()=>{assert.equal(normalizePhone("+91 98765-43210"),"+919876543210");assert.equal(normalizePhone("98765 43210"),"9876543210");});
+test("phone normalization preserves header",()=>assert.deepEqual(normalizePhoneColumn([["phone"],["+91 98765 43210"]],0),[["phone"],["+919876543210"]]));
